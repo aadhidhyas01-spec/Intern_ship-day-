@@ -20,6 +20,15 @@ app.get('/', (req, res) => {
   res.json({ status: 'Smart Dairy Farming API is running' });
 });
 
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    res.status(500).json({ message: 'Database connection failed: ' + err.message });
+  }
+});
+
 app.use('/api/auth', authRoutes);
 app.use('/api/cattle', cattleRoutes);
 app.use('/api/milk', milkRoutes);
@@ -31,11 +40,16 @@ app.use('/api/dashboard', dashboardRoutes);
 
 const PORT = process.env.PORT || 5000;
 
-connectDB()
-  .then(() => {
-    app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
-  })
-  .catch((err) => {
-    console.error('MongoDB connection error:', err.message);
-    process.exit(1);
-  });
+if (!process.env.VERCEL) {
+  connectDB()
+    .then(() => {
+      console.log('Connected to MongoDB');
+      app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
+    })
+    .catch((err) => {
+      console.error('MongoDB connection error:', err.message);
+      process.exit(1);
+    });
+}
+
+module.exports = app;
